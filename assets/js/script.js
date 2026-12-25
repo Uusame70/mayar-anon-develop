@@ -824,7 +824,7 @@ function observeCatalogImage(img) {
       });
     }, {
       root: null,
-      rootMargin: "650px 0px",
+      rootMargin: window.matchMedia("(max-width: 768px)").matches ? "320px 0px" : "550px 0px",
       threshold: 0.01
     });
   }
@@ -843,6 +843,8 @@ function makeCard(p, index) {
 
   const image = document.createElement("img");
   image.className = "product-img default";
+   image.width = 640;
+   image.height = 640;
   image.alt = p.name;
   // Load only the first two visible product images eagerly; defer the rest.
   image.loading = index < 2 ? "eager" : "lazy";
@@ -874,6 +876,8 @@ function makeCard(p, index) {
   if (secondSrc && secondSrc !== src) {
     const alternate = document.createElement("img");
     alternate.className = "product-img hover";
+     alternate.width = 640;
+     alternate.height = 640;
     alternate.alt = p.name;
     alternate.loading = "lazy";
     alternate.decoding = "async";
