@@ -188,3 +188,18 @@ header,.header-main{width:100%;min-width:0}
   #mayarOrderBar .total b{font-size:13px!important}
   #mayarOrderBar .mayar-bar-action{width:32px!important;height:32px!important;flex-basis:32px!important}
 }
+
+
+/* Keep the free-shipping message readable above the mobile order bar */
+@media(max-width:768px){
+  #mayarShippingProgress:not([hidden]){
+    background:#fff!important;
+    color:#4a1729!important;
+    border:1px solid #eadbc5!important;
+    border-radius:10px!important;
+    padding:8px 11px!important;
+    box-shadow:0 3px 12px rgba(40,24,30,.10)!important;
+  }
+  #mayarShippingProgress strong{color:#4a1729!important;font-weight:800}
+  #mayarShippingProgress .track{background:#eee8e1!important}
+}
