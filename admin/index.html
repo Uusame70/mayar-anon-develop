@@ -930,23 +930,33 @@ async function removeProduct(p){
 const label=p.name||'هذا المنتج';
 if(!confirm('“'+label+'”؟ هل أنت متأكد أنك تريد حذف المنتج نهائيًا؟'))return;
 
+const isPerfume=kind==='perfumes';
 if(isFeatured(p)){
 try{
 await saveFeaturedForProduct(null);
 }catch(e){
-toast('مميّز ürün ayarı kaldırılamadı: '+e.message);
+toast('تعذّر إلغاء إعداد المنتج المميّز: '+e.message);
 return;
 }
 }
 
-const {error}=await client.from(kind==='cosmetics'?'whatsapp_products':'perfumes').delete().eq('id',p.id);
-if(error){
-toast('حذفinemedi: '+error.message);
-return;
-}
+try{
+  // Perfume price rows reference the perfume and must be removed first.
+  // Keep unrelated bottle/size records and order history untouched.
+  if(isPerfume){
+    const {error:priceError}=await client.from('perfume_prices').delete().eq('perfume_id',p.id);
+    if(priceError)throw new Error('تعذّر حذف أسعار هذا العطر: '+priceError.message);
+  }
 
-toast('تم حذف المنتج.');
-await loadAll();
+  const {error}=await client.from(isPerfume?'perfumes':'whatsapp_products').delete().eq('id',p.id);
+  if(error)throw new Error(error.message);
+
+  toast('تم حذف المنتج.');
+  await loadAll();
+}catch(error){
+  console.error('MAYAR product delete failed:',p.id,error);
+  toast('تعذّر حذف المنتج: '+(error.message||'خطأ غير معروف'));
+}
 }
 
 
