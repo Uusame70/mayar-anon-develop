@@ -545,7 +545,7 @@ strong.textContent=name;
 
 const sub=document.createElement('div');
 sub.style.cssText='color:#958b91;font-size:11px';
-sub.textContent=(p.description_ar||p.description||'').trim() || ('ID: '+p.id);
+sub.textContent='ID: '+p.id;
 
 txt.append(strong,sub);
 prod.append(image,txt);
