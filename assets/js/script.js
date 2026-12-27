@@ -783,7 +783,8 @@ function showCart() {
       <button data-do="remove" data-key="${esc(x.key||x.id)}">حذف</button>
     </div>`).join("") : `<div class="mayar-empty">سلتك فارغة حالياً</div>`}
     <div class="mayar-total">المجموع: ${money(total)}</div>
-    <p style="font-size:12px;color:#817780">يتم حفظ السلة على هذا الجهاز.</p>`);
+    ${rows.length ? "<button type=\"button\" data-do=\"clear-cart\" class=\"mayar-clear-cart\" style=\"width:100%;margin-top:12px;padding:11px 14px;border:1px solid #b84b55;border-radius:10px;background:#fff;color:#a52f3b;font-weight:700;cursor:pointer\">إفراغ السلة</button>" : ""}
+    <p style="font-size:12px;color:#817780">يتم حفظ السلة على هذا الجهاز، ولن تُفرغ بعد إرسال الطلب.</p>`);
 }
 
 function showFav() {
@@ -1159,10 +1160,10 @@ async function sendWhatsAppOrder() {
     if (wa) wa.location.href = url;
     else location.href = url;
 
-    cart = [];
+    // Keep the basket after sending the order; the customer can clear it manually.
     save();
     updateCounts();
-    toast("تم تسجيل الطلب رقم " + number);
+    toast("تم تسجيل الطلب رقم " + number + " — بقيت المنتجات في سلتك");
 
   } catch (err) {
     if (wa) wa.close();
@@ -1267,6 +1268,17 @@ function bind() {
         save();
         updateCounts();
         showCart();
+      }
+
+      if (action === "clear-cart") {
+        if (cart.length && window.confirm("هل تريد إفراغ سلة التسوق بالكامل؟")) {
+          cart = [];
+          save();
+          updateCounts();
+          updateOrderBar();
+          showCart();
+          toast("تم إفراغ السلة");
+        }
       }
 
       return;
