@@ -454,70 +454,65 @@ function applyFilters() {
   if (sortMode === "price-asc") ordered.sort((a,b) => (Number(a.price) || 0) - (Number(b.price) || 0));
   if (sortMode === "price-desc") ordered.sort((a,b) => (Number(b.price) || 0) - (Number(a.price) || 0));
   if (sortMode === "name") ordered.sort((a,b) => String(a.name).localeCompare(String(b.name),"ar"));
-  const nameMatches = [];
-  const descriptionMatches = [];
+  const searchMatches = [];
   const relevanceScore = (product) => {
-    const name = normalizeSearchText(product.name);
-    const query = activeSearch;
+    const query = normalizeSearchText(activeSearch);
     if (!query) return 0;
-    if (name === query) return 1000;
-    if (name.startsWith(query)) return 800;
-    if (name.split(" ").some(word => word.startsWith(query))) return 650;
-    if (name.includes(query)) return 450;
-    const description = normalizeSearchText([product.description, product.category].join(" "));
-    if (description.includes(query)) return 100;
-    return 0;
+    const name = normalizeSearchText(product.name);
+    const category = normalizeSearchText([product.category, product.genderLabel].join(" "));
+    const description = normalizeSearchText(product.description);
+    const words = query.split(" ").filter(Boolean);
+    let score = 0;
+    if (name === query) score += 1200;
+    else if (name.startsWith(query)) score += 950;
+    else if (name.split(" ").some(word => word.startsWith(query))) score += 800;
+    else if (name.includes(query)) score += 650;
+    const matchedNameWords = words.filter(word => name.includes(word)).length;
+    score += matchedNameWords * 140;
+    if (words.length > 1 && matchedNameWords === words.length) score += 250;
+    if (category.includes(query)) score += 220;
+    else score += words.filter(word => category.includes(word)).length * 55;
+    if (description.includes(query)) score += 120;
+    else score += words.filter(word => description.includes(word)).length * 25;
+    return score;
   };
   ordered.forEach(p => {
     const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
     if (!card) return;
     const cats = p.type === "perfume" ? [p.genderLabel || "العطور"] : categoryLabels(p.category);
     const catOK = activeCategory === "all" || (activeCategory.startsWith("gender:") ? p.type === "perfume" && String(p.genderId || "") === activeCategory.slice(7) : p.type === "cosmetic" && cats.includes(activeCategory.slice(9)));
-    const nameText = normalizeSearchText(p.name);
-    const descriptionText = normalizeSearchText([p.description, p.category, ...cats].join(" "));
-    const nameOK = !activeSearch || nameText.includes(activeSearch);
-    const descriptionOK = !activeSearch || descriptionText.includes(activeSearch);
     const price = p.price == null ? null : Number(p.price);
     const minOK = min === null || (Number.isFinite(price) && price >= min);
     const maxOK = max === null || (Number.isFinite(price) && price <= max);
-    const matchesBase = catOK && minOK && maxOK;
     card.hidden = true;
-    if (!matchesBase) return;
-    if (nameOK) nameMatches.push(card);
-    else if (descriptionOK) descriptionMatches.push(card);
-  });
-  const appendGroup = (label, cards) => {
-    if (!cards.length) return;
-    const heading = document.createElement("div");
-    heading.className = "mayar-search-group-title";
-    heading.textContent = label;
-    grid.append(heading, ...cards);
-    cards.forEach(card => { card.hidden = false; });
-  };
-  if (activeSearch) {
-    if (sortMode === "default") {
-      const byRelevance = (a,b) => relevanceScore(items.find(p => String(p.id) === a.dataset.productId)) -
-        relevanceScore(items.find(p => String(p.id) === b.dataset.productId));
-      nameMatches.sort((a,b) => byRelevance(b,a));
-      descriptionMatches.sort((a,b) => byRelevance(b,a));
+    if (!catOK || !minOK || !maxOK) return;
+    if (!activeSearch) {
+      searchMatches.push({card, product:p, score:0});
+      return;
     }
-    appendGroup("المنتجات المطابقة في الاسم", nameMatches);
-    appendGroup("نتائج مطابقة في الوصف", descriptionMatches);
+    const score = relevanceScore(p);
+    if (score > 0) searchMatches.push({card, product:p, score});
+  });
+  if (activeSearch && sortMode === "default") {
+    searchMatches.sort((a,b) => b.score - a.score);
+  }
+  const visibleCards = searchMatches.map(match => match.card);
+  if (activeSearch) {
+    if (visibleCards.length) {
+      const heading = document.createElement("div");
+      heading.className = "mayar-search-group-title";
+      heading.textContent = "أفضل النتائج المطابقة لبحثك";
+      grid.append(heading);
+    }
+    grid.append(...visibleCards);
+    visibleCards.forEach(card => { card.hidden = false; });
   } else {
-    ordered.forEach(p => {
-      const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
-      if (!card) return;
-      const cats = p.type === "perfume" ? [p.genderLabel || "العطور"] : categoryLabels(p.category);
-      const catOK = activeCategory === "all" || (activeCategory.startsWith("gender:") ? p.type === "perfume" && String(p.genderId || "") === activeCategory.slice(7) : p.type === "cosmetic" && cats.includes(activeCategory.slice(9)));
-      const price = p.price == null ? null : Number(p.price);
-      const minOK = min === null || (Number.isFinite(price) && price >= min);
-      const maxOK = max === null || (Number.isFinite(price) && price <= max);
-      card.hidden = !(catOK && minOK && maxOK);
+    searchMatches.forEach(({card}) => {
+      card.hidden = false;
       grid.append(card);
     });
   }
-  const visibleCount = nameMatches.length + descriptionMatches.length;
-  const hasVisible = activeSearch ? visibleCount > 0 : [...grid.children].some(node => node.classList?.contains("showcase") && !node.hidden);
+  const hasVisible = visibleCards.length > 0;
   let empty = $("#mayarFilterEmpty");
   if (!empty) {
     empty = document.createElement("p");
