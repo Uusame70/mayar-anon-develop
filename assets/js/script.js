@@ -456,6 +456,18 @@ function applyFilters() {
   if (sortMode === "name") ordered.sort((a,b) => String(a.name).localeCompare(String(b.name),"ar"));
   const nameMatches = [];
   const descriptionMatches = [];
+  const relevanceScore = (product) => {
+    const name = normalizeSearchText(product.name);
+    const query = activeSearch;
+    if (!query) return 0;
+    if (name === query) return 1000;
+    if (name.startsWith(query)) return 800;
+    if (name.split(" ").some(word => word.startsWith(query))) return 650;
+    if (name.includes(query)) return 450;
+    const description = normalizeSearchText([product.description, product.category].join(" "));
+    if (description.includes(query)) return 100;
+    return 0;
+  };
   ordered.forEach(p => {
     const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
     if (!card) return;
@@ -483,6 +495,12 @@ function applyFilters() {
     cards.forEach(card => { card.hidden = false; });
   };
   if (activeSearch) {
+    if (sortMode === "default") {
+      const byRelevance = (a,b) => relevanceScore(items.find(p => String(p.id) === a.dataset.productId)) -
+        relevanceScore(items.find(p => String(p.id) === b.dataset.productId));
+      nameMatches.sort((a,b) => byRelevance(b,a));
+      descriptionMatches.sort((a,b) => byRelevance(b,a));
+    }
     appendGroup("المنتجات المطابقة في الاسم", nameMatches);
     appendGroup("نتائج مطابقة في الوصف", descriptionMatches);
   } else {
