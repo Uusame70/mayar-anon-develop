@@ -264,6 +264,7 @@ table{min-width:650px}
 <div class="modal-body">
 <div class="form-grid">
 <div class="field span2"><label id="nameLabel">اسم المنتج</label><input id="name" required placeholder="اسم المنتج"></div>
+<div class="field span2"><label for="description">وصف المنتج</label><textarea id="description" rows="4" placeholder="اكتب وصف المنتج باللغة العربية..."></textarea><div class="hint">سيظهر هذا الوصف في تفاصيل المنتج على المتجر.</div></div>
 <div class="field"><label>السعر (₺)</label><input id="price" type="number" min="0" step="0.01" placeholder="0"></div>
 <div class="field" id="originalWrap"><label>السعر السابق (₺)</label><input id="originalPrice" type="number" min="0" step="0.01" placeholder="اختياري"></div>
 <div class="field span2 hidden" id="genderWrap"><label>مجموعة العطر</label><select id="genderId" required><option value="">اختر المجموعة</option></select><div class="hint">اختر: عطور رجالية أو عطور نسائية أو عطور للجنسين.</div></div><div class="field span2 hidden" id="perfumePricesWrap"><label>أسعار العطر حسب التركيز وحجم العبوة</label><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><p class="hint" style="margin:0">أدخل سعر كل تركيز وحجم لهذا العطر.</p><button id="quickAddPerfumeSizeBtn" class="btn light" type="button">＋ إضافة حجم جديد</button></div><div id="perfumeIntensityPrices" class="intensity-price-grid"><div class="price-empty">جارٍ تحميل الأسعار…</div></div><div id="perfumePricesError" class="error"></div></div>
@@ -544,7 +545,7 @@ strong.textContent=name;
 
 const sub=document.createElement('div');
 sub.style.cssText='color:#958b91;font-size:11px';
-sub.textContent='ID: '+p.id;
+sub.textContent=(p.description_ar||p.description||'').trim() || ('ID: '+p.id);
 
 txt.append(strong,sub);
 prod.append(image,txt);
@@ -686,6 +687,7 @@ $('formError').textContent='';
 $('modalTitle').textContent=p?'تعديل المنتج':'إضافة منتج جديد';
 
 $('name').value=p?.name||'';
+$('description').value=p?.description_ar||p?.description||'';
 populateGenderOptions(p?.gender_id);$('perfumePricesWrap').classList.toggle('hidden',kind!=='perfumes');if(kind==='perfumes')loadPerfumePriceEditor(p?.id||null);
 $('price').value=p?.price??'';
 $('originalPrice').value=p?.original_price??'';
@@ -876,6 +878,7 @@ if(kind==='cosmetics'){
 payload={
 name,
 name_ar:null,
+description_ar:$('description').value.trim()||null,
 price:$('price').value===''?null:Number($('price').value),
 original_price:$('originalPrice').value===''?null:Number($('originalPrice').value),
 category:$('category').value||null,
@@ -886,6 +889,7 @@ active:$('active').checked
 if(!$('genderId').value)throw new Error('يرجى اختيار مجموعة العطر.');
 payload={
 name,
+description_ar:$('description').value.trim()||null,
 gender_id:Number($('genderId').value),
 image_url:image||null,
 active:$('active').checked
