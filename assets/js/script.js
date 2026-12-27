@@ -204,6 +204,26 @@ function renderRecentProducts() {
     '</div>';
 }
 
+function normalizeSearchText(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[ıİ]/g, "i")
+    .replace(/[ç]/g, "c")
+    .replace(/[ğ]/g, "g")
+    .replace(/[ö]/g, "o")
+    .replace(/[ş]/g, "s")
+    .replace(/[ü]/g, "u")
+    .replace(/[\s\u00A0]+/g, " ")
+    .trim();
+}
+
 function categoryLabels(value) {
   const dict = {
     "perfume":"العطور","perfumes":"العطور","parfüm":"العطور","parfum":"العطور",
@@ -441,8 +461,8 @@ function applyFilters() {
     if (!card) return;
     const cats = p.type === "perfume" ? [p.genderLabel || "العطور"] : categoryLabels(p.category);
     const catOK = activeCategory === "all" || (activeCategory.startsWith("gender:") ? p.type === "perfume" && String(p.genderId || "") === activeCategory.slice(7) : p.type === "cosmetic" && cats.includes(activeCategory.slice(9)));
-    const nameText = String(p.name || "").toLocaleLowerCase("ar");
-    const descriptionText = [p.description, ...cats].join(" ").toLocaleLowerCase("ar");
+    const nameText = normalizeSearchText(p.name);
+    const descriptionText = normalizeSearchText([p.description, p.category, ...cats].join(" "));
     const nameOK = !activeSearch || nameText.includes(activeSearch);
     const descriptionOK = !activeSearch || descriptionText.includes(activeSearch);
     const price = p.price == null ? null : Number(p.price);
@@ -1309,7 +1329,7 @@ async function start() {
     search.placeholder = "ابحث عن منتج...";
 
     search.addEventListener("input",() => {
-      activeSearch = search.value.trim().toLocaleLowerCase("ar");
+      activeSearch = normalizeSearchText(search.value);
       applyFilters();
     });
   }
